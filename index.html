@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #74ebd5, #acb6e5);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            width: 340px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 15px;
+            font-size: 22px;
+        }
+
+        input {
+            width: 75%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        button {
+            padding: 10px 12px;
+            border: none;
+            background: #4a90e2;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 5px;
+        }
+
+        button:hover {
+            background: #357abd;
+        }
+
+        .city {
+            margin-top: 15px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .temp {
+            margin-top: 10px;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .icon {
+            font-size: 40px;
+            margin-top: 10px;
+        }
+
+        .loading {
+            margin-top: 10px;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+<div class="js-container"></div>
+
+<script src="https://unpkg.com/supersimpledev/react.js"></script>
+<script src="https://unpkg.com/supersimpledev/react-dom.js"></script>
+<script src="https://unpkg.com/supersimpledev/babel.js"></script>
+
+<script type="text/babel">
+
+function Weather(){
+
+    const [addPlace, setPlace] = React.useState("");
+    const [todisplay, setDisplay] = React.useState("");
+    const [externalData, setExternalData] = React.useState(null);
+    const [loading, setLoading] = React.useState(false);
+
+    function getIcon(temp){
+        if (temp === null) return "";
+        if (temp <= 10) return "❄️";
+        if (temp <= 25) return "🌤️";
+        return "🔥";
+    }
+
+    function show(){
+
+        if (!addPlace) return;
+
+        setExternalData(null);
+        setLoading(true);
+
+        (async () => {
+
+            const data = await fetch(
+                `https://geocoding-api.open-meteo.com/v1/search?name=${addPlace}`
+            );
+
+            const jdata = await data.json();
+
+            if (!jdata.results) {
+                setLoading(false);
+                setExternalData("City not found");
+                return;
+            }
+
+            setDisplay(jdata.results[0].name);
+
+            const lat = jdata.results[0].latitude;
+            const lon = jdata.results[0].longitude;
+
+            const data1 = await fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`
+            );
+
+            const jdata1 = await data1.json();
+
+            setExternalData(jdata1.current_weather.temperature);
+
+            setLoading(false);
+
+        })();
+    }
+
+    return(
+        <div className="app">
+
+            <h1>🌦️ Weather App</h1>
+
+            <input
+                placeholder="Enter City"
+                value={addPlace}
+                onChange={(e) => setPlace(e.target.value)}
+            />
+
+            <button onClick={show}>Search</button>
+
+            <div className="city">City: {todisplay}</div>
+
+            <div className="icon">
+                {typeof externalData === "number"
+                    ? getIcon(externalData)
+                    : ""
+                }
+            </div>
+
+            <div className="temp">
+                {loading
+                    ? <div className="loading">Loading...</div>
+                    : externalData !== null
+                        ? `Temperature: ${externalData}°C`
+                        : null
+                }
+            </div>
+
+        </div>
+    );
+}
+
+const container = document.querySelector(".js-container");
+ReactDOM.createRoot(container).render(<Weather/>);
+
+</script>
+
+</body>
+</html>
